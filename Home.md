@@ -42,3 +42,16 @@ deployment, and additional project features.
 ## Repository
 
 [Qaryati GitHub Repository](https://github.com/insherahdwikatt/Qaryati)
+
+## Wiki Navigation
+
+1. [Technology Stack](Technology-Stack)
+2. [Architecture](Architecture)
+3. [Database Design](Database-Design)
+4. [API Documentation](API-Documentation)
+5. [Security and Authorization](Security-and-Authorization)
+6. [External Integrations](External-Integrations)
+7. [Testing and Performance](Testing-and-Performance)
+8. [Installation and Running](Installation-and-Running)
+9. [Additional Features](Additional-Features)
+10. [Repository and Development Workflow](Repository-and-Development-Workflow)
