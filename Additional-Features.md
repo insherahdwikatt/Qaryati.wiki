@@ -1,227 +1,165 @@
 # Additional Features
 
-## Overview
+Qaryati includes features that help users explore, compare, and share the available village information.
 
-Beyond the core village-information and evidence-management functions,
-Qaryati provides interactive exploration, comparison, and presentation features.
+This page describes their implemented behavior. Whether a feature exceeds the original proposal should be established by comparing it with the proposal requirements.
 
-These features reuse stored information and approved evidence while making
-missing data and comparison limitations explicit.
+## Printable Village Card
 
-## 1. Arabic Interactive Village Atlas
+The village details page provides a button to print or save a village card.
 
-The React frontend provides an Arabic RTL interface for exploring villages.
+The button opens an Arabic RTL preview. Users can then print the card or select **Save as PDF** in the browser's print dialog.
 
-Users can:
+### Card Content
 
-- Browse village cards.
-- Search names and filter by governorate.
-- Explore available village coordinates on an interactive map.
-- Select markers and open village information.
-- View locally packaged village photographs with attribution.
+The card uses available village information and includes:
 
-Leaflet and MarkerCluster support map interaction and marker grouping.
-Villages without coordinates remain accessible through the browsing interface.
+- Village identity and available geographic details.
+- Population information from the latest available approved reference year.
+- Supporting source information.
+- Selected approved heritage, economic activity, and facility content.
 
-The map overlay represents the State of Palestine administrative geometry.
-The wider map viewport is separate from that boundary overlay.
+Unknown fields are omitted. Population information identifies its reference year and is not presented as a current census.
 
-### Value
+The card does not load external maps or require an external service to generate the printable view.
 
-The atlas connects structured village information with geographic exploration,
-making the platform easier to use than an API-only system.
+### Benefit
 
-## 2. Printable Village Card
+Users can prepare a portable village summary for educational use, reference, or sharing.
 
-A village-details action opens an Arabic RTL print preview.
+## Explainable Village Recommendations
 
-The card includes available profile information, the latest approved
-population year with supporting sources, and selected approved heritage,
-economy, and facility records.
+The system recommends similar villages using approved workflow-managed evidence and available geographic attributes.
 
-Important behavior:
+The calculation considers dimensions such as:
 
-- Unknown fields and empty sections are omitted.
-- Historical population is not presented as a current census.
-- Competing population claims are retained.
-- Superseded population claims are excluded when replaced by approved corrections.
-- Long content is shortened for readable presentation.
-- The preview does not load external maps, images, or fonts.
+- Geographic proximity.
+- Economic activities.
+- Heritage.
+- History.
+- Facilities.
+- Population.
+- Land area.
 
-The user selects printing or Save as PDF through the browser's print dialog.
-This is not a direct server-generated PDF download.
+Available evidence determines which dimensions can be compared. Candidates with insufficient comparable evidence are excluded.
 
-### Value
-
-Users can prepare a compact, shareable village reference without manually
-copying information from multiple sections.
-
-## 3. Evidence Coverage Dashboard
-
-The data-quality feature measures evidence availability across six dimensions:
-
-1. Geographic coordinates.
-2. Population.
-3. History.
-4. Heritage.
-5. Economy.
-6. Facilities.
-
-Each covered dimension contributes equally to the coverage percentage.
-
-A public village view shows available and missing dimensions.
-An administrator report supports prioritizing documentation work.
+Results include similarity scores, evidence coverage, shared characteristics, and explanations.
 
 ### Interpretation
 
-Coverage measures whether qualifying information exists.
-It does not measure factual accuracy, freshness, or completeness within a category.
+Scores describe weighted feature similarity. They are not probabilities or guarantees of factual accuracy.
 
-### Value
+The feature uses implemented calculations rather than an external generative AI service.
 
-The feature makes documentation gaps visible instead of hiding them behind
-an apparently complete village profile.
+### Benefit
 
-## 4. Explainable Village Recommendations
+Users can discover villages with related characteristics and understand why each recommendation was returned.
 
-The recommendation engine suggests villages with similar documented characteristics.
+## Village Comparison
 
-It uses seven strategies:
+Users can compare between two and four villages.
 
-| Dimension | Base Weight |
-|---|---|
-| Geographic proximity | 25% |
-| Economic activities | 20% |
-| Heritage | 15% |
-| Historical characteristics | 15% |
-| Facilities | 10% |
-| Comparable population scale | 10% |
-| Land area | 5% |
+The comparison combines available geographic attributes with approved contribution data.
 
-The implementation uses geographic distance, normalized category overlap,
-and guarded numeric ratios.
+Population comparisons preserve reference periods, comparison contexts, and competing claims where relevant. Missing evidence is not replaced with invented values.
 
-Missing dimensions are excluded from comparison, and remaining weights
-are normalized. Recommendations require at least two comparable dimensions
-and sufficient evidence coverage.
+Derived indicators, such as population density, should be interpreted with their documented qualifications. Population growth comparisons require compatible observation contexts.
 
-Responses include scores, shared characteristics, and explanations.
+### Benefit
 
-### Interpretation
+The feature presents relevant information together and helps users recognize similarities, differences, and gaps in the available evidence.
 
-This is a deterministic content-based algorithm implemented with the
-Strategy Pattern. It does not use an external AI service, an LLM,
-or a trained machine-learning model.
+## Village Timeline
 
-A similarity score is not a probability or a guarantee that two villages
-are equivalent.
+The timeline organizes approved historical entries chronologically.
 
-### Value
+It distinguishes between events with:
 
-Users can discover related villages and understand the evidence behind
-each recommendation.
-
-## 5. Side-by-Side Village Comparison
-
-Users can compare two to four distinct villages.
-
-The comparison includes:
-
-- Core profile and geographic information.
-- Approved population evidence and its context.
-- Evidence coverage.
-- Shared history, heritage, economy, and facility categories.
-- Pairwise geographic distances when coordinates exist.
-- Guarded population growth calculations.
-- Indicative population density where inputs are available.
-
-Bulk queries avoid repeated per-village database retrieval.
-
-### Interpretation
-
-Competing population claims remain visible rather than being silently averaged.
-
-Population growth is calculated only when the available observations meet
-the comparison rules.
-
-Density is explicitly flagged as indicative because the current schema
-cannot verify population and land-area boundary and period alignment.
-
-### Value
-
-The feature supports structured exploration while preserving uncertainty
-and differences between sources.
-
-## 6. Historical Village Timeline
-
-The timeline combines explicitly dated approved history entries and
-effective approved population claims.
-
-It preserves whether a record has:
-
-- An exact date.
+- A precise date.
 - A year only.
+- No usable date.
 
-Undated history is not assigned invented dates and is reported separately
-through an excluded-undated count.
+A year-only entry is not assigned an invented month or day. Undated entries are accounted for separately.
 
-### Value
+### Benefit
 
-Users can follow documented changes over time without confusing approximate
-temporal information with exact dates.
+Users can follow the documented history of a village while retaining the precision and limitations of its sources.
 
-## 7. Geographic Neighbor Suggestions
+## Geographic Neighbor Suggestions
 
-The platform can suggest nearby villages using stored coordinates
-and Haversine distance.
+The system can suggest geographically nearby villages using available coordinates and distance calculations.
 
-Suggestions:
+These suggestions are separate from documented neighbor relationships.
 
-- Are read-only.
-- Include distance information.
-- Require usable coordinates.
-- Remain separate from documented neighbor relationships.
-- Do not automatically create or modify geographic relationships.
+Returning a suggestion does not create or modify a relationship in the database.
 
-### Value
+### Benefit
 
-Users can explore nearby places without presenting calculated proximity
-as an officially documented neighbor relationship.
+Users can explore nearby villages even when a documented neighbor link has not been entered.
 
-## 8. Reusable Curated-Data Import
+Geographic proximity alone does not establish an administrative, historical, or social relationship.
 
-The project includes explicit village-data import tools and documented datasets.
+## Village Data Completeness Indicators
 
-The PowerShell workflow supports resource matching, repeat-run duplicate
-avoidance, UTF-8 Arabic content, and controlled handling of request limits.
+The village data-quality feature summarizes the availability of information across the categories assessed by the implementation.
 
-Imported reviewable records start as `PENDING`.
-The importer does not automatically approve its own submissions.
+It helps users identify categories with available evidence and categories requiring further contribution.
 
-The PowerShell import spans multiple API calls and is not transactional
-across the whole operation.
+### Interpretation
 
-### Value
+The indicator measures completeness of available information. It does not certify correctness, recency, or source reliability.
 
-The team can share curated information through versioned files without
-distributing local accounts or relying on identical database identifiers.
+A village with more documented categories is not necessarily more accurately described than another village.
 
-## Responsible Presentation
+## Administrative Data-Quality Dashboard
 
-Across these features, Qaryati follows consistent rules:
+Administrators can access a broader report of data completeness and missing information.
 
-- Preserve source attribution.
-- Distinguish approved evidence from pending submissions.
-- Retain competing claims.
-- Show missing information explicitly.
-- Label derived and indicative values.
-- Avoid inventing dates, coordinates, or factual content.
-- Keep synthetic demonstration data out of public discovery.
+The report supports identifying where additional research, contributions, or review may be useful.
 
-## Related Documentation
+Access is restricted to the ADMINISTRATOR role.
 
-- [Interactive Map](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/interactive-palestine-map.md)
-- [Evidence Coverage](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/data-quality.md)
-- [Recommendations](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/recommendations.md)
-- [Village Comparison](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/village-comparison.md)
-- [Timeline and Neighbor Suggestions](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/timeline-and-neighbor-suggestions.md)
+### Benefit
+
+The dashboard helps organize data improvement work without automatically generating or approving factual content.
+
+## Interactive Village Atlas
+
+The map provides geographic exploration using Leaflet and OpenStreetMap tiles.
+
+Marker clustering groups nearby village markers. Users can inspect villages with available coordinates and access their profiles.
+
+Photographs use project-maintained attribution and licensing information, with fallback presentation when an image is unavailable.
+
+### Benefit
+
+The atlas complements text search with a visual way to discover villages.
+
+Map tiles remain dependent on external service availability.
+
+## Shared Evidence Rules
+
+The exploration features follow the application's evidence and visibility rules.
+
+- Pending or rejected contributions are not treated as approved public evidence.
+- Missing information remains distinguishable from a measured zero.
+- Conflicting population claims are not silently collapsed into one certain value.
+- Derived results do not automatically update village facts.
+- Geographic suggestions do not automatically create documented relationships.
+
+## API Access
+
+The backend exposes read endpoints for recommendations, comparisons, timelines, geographic suggestions, and completeness indicators.
+
+The administrator report remains protected.
+
+Endpoint contracts and parameters are available in the public API documentation:
+
+https://ydz42ovs0s.apidog.io/
+
+## Related Pages
+
+- [API Documentation](API-Documentation)
+- [External Integrations](External-Integrations)
+- [Database Design](Database-Design)
+- [Testing and Performance](Testing-and-Performance)
