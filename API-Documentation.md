@@ -15,14 +15,14 @@ Protected API operations still require authentication and the appropriate role.
 | Resource | URL |
 |---|---|
 | Website | https://qaryati-five.vercel.app/ |
-| Backend Origin | https://qaryati-xkls.onrender.com |
-| API Base URL | https://qaryati-xkls.onrender.com/api/v1 |
+| Backend Origin | https://qaryati-api-mh.azurewebsites.net |
+| API Base URL | https://qaryati-api-mh.azurewebsites.net/api/v1 |
 | Public API Documentation | https://ydz42ovs0s.apidog.io/ |
 
 The Apidog environment uses the backend origin as its Base URL:
 
 ```text
-https://qaryati-xkls.onrender.com
+https://qaryati-api-mh.azurewebsites.net
 ```
 
 Endpoint paths already include `/api/v1`, so this prefix should not be added twice.
@@ -83,7 +83,7 @@ The following request retrieves a page of villages:
 
 ```bash
 curl --request GET \
-  'https://qaryati-xkls.onrender.com/api/v1/villages?page=0&size=10'
+  'https://qaryati-api-mh.azurewebsites.net/api/v1/villages?page=0&size=10'
 ```
 
 The returned records depend on the data currently available in the deployed database.
@@ -176,7 +176,7 @@ Apidog hosts a published copy of the imported specification. It should be update
 
 1. Open the public documentation.
 2. Select a public GET endpoint.
-3. Check that the request URL uses the Render backend.
+3. Check that the request URL uses `https://qaryati-api-mh.azurewebsites.net`.
 4. Supply any required path or query parameters.
 5. Use **Try it** to send the request.
 
