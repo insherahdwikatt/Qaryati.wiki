@@ -14,7 +14,7 @@ https://ydz42ovs0s.apidog.io/
 
 Backend origin:
 
-https://qaryati-xkls.onrender.com
+https://qaryati-api-mh.azurewebsites.net
 
 Protected operations require an account with the appropriate permissions. Accounts created in a local database are not automatically available in the deployed database.
 
@@ -166,15 +166,19 @@ Use the intended target URL explicitly when importing into a deployed environmen
 
 ## Deployed Frontend and Backend
 
-The frontend is hosted on Vercel and the backend on Render.
+The frontend is hosted on Vercel. The Spring Boot backend and PostgreSQL database are hosted on Microsoft Azure.
+
+Backend origin:
+
+https://qaryati-api-mh.azurewebsites.net
 
 The repository includes a Vercel rewrite in `frontend/vercel.json`:
 
 ```text
-/api/:path* → https://qaryati-xkls.onrender.com/api/:path*
+/api/:path* → https://qaryati-api-mh.azurewebsites.net/api/:path*
 ```
 
-For this forwarding arrangement, the frontend API base is:
+For this forwarding arrangement, configure the frontend environment variable in Vercel as:
 
 ```text
 VITE_API_URL=/api/v1
