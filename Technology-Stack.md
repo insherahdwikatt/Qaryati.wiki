@@ -90,7 +90,7 @@ Public API documentation: https://ydz42ovs0s.apidog.io/
 | Docker | Building a container image for the Spring Boot backend. |
 | Docker Compose | Running the backend and PostgreSQL together locally. |
 | Vercel | Hosting the built frontend and forwarding `/api` requests to the backend. |
-| Render | Hosting the Spring Boot backend. |
+| Microsoft Azure | Hosting the Spring Boot backend and PostgreSQL database. |
 
 The backend Dockerfile uses separate Java build and runtime stages. The frontend is built and deployed separately.
 
