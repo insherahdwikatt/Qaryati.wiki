@@ -2,7 +2,7 @@
 
 Qaryati includes features that help users explore, compare, and share the available village information.
 
-This page describes their implemented behavior. Whether a feature exceeds the original proposal should be established by comparing it with the proposal requirements.
+This page describes the implemented exploration features, their benefits, and how they use the available evidence.
 
 ## Printable Village Card
 
