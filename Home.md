@@ -9,7 +9,7 @@ The platform supports public browsing and a controlled contribution and review w
 | Resource | Link |
 |---|---|
 | Live Website | https://qaryati-five.vercel.app/ |
-| Backend | https://qaryati-xkls.onrender.com |
+| Backend | https://qaryati-api-mh.azurewebsites.net |
 | Public API Documentation | https://ydz42ovs0s.apidog.io/ |
 | GitHub Repository | https://github.com/insherahdwikatt/Qaryati |
 | Project Wiki | https://github.com/insherahdwikatt/Qaryati/wiki |
@@ -37,9 +37,9 @@ Recommendations and completeness indicators help users explore the available evi
 
 ## Deployment Overview
 
-The React frontend is hosted on Vercel, and the Spring Boot backend is hosted on Render.
+The React frontend is hosted on Vercel. The Spring Boot backend and PostgreSQL database are hosted on Microsoft Azure.
 
-The frontend supports a configurable API base URL through `VITE_API_URL`. The Vercel configuration forwards requests under `/api` to the Render backend.
+The frontend supports a configurable API base URL through `VITE_API_URL`. The Vercel configuration forwards requests under `/api` to the Azure backend.
 
 PostgreSQL stores application data, and Flyway manages database schema migrations. Public API documentation is published through Apidog.
 
@@ -66,4 +66,3 @@ Workflow-managed contributions use pending, approved, and rejected states. Publi
 - [Testing and Performance](Testing-and-Performance)
 - [Installation and Running](Installation-and-Running)
 - [Additional Features](Additional-Features)
-- [Repository and Development Workflow](Repository-and-Development-Workflow)
