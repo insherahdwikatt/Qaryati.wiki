@@ -1,283 +1,202 @@
 # API Documentation
 
-## Overview
+## Public Documentation
 
-Qaryati exposes versioned REST endpoints under `/api/v1`.
+The API reference is publicly available through Apidog:
 
-The API supports village discovery, source-backed evidence, contribution
-and review workflows, geographic services, and read-only analytics.
+https://ydz42ovs0s.apidog.io/
 
-Most request and response bodies use JSON. Login uses URL-encoded form data.
-Errors use the ProblemDetail format.
+It describes endpoints, request parameters, request bodies, response schemas, and documented status codes. Viewing the documentation does not require an invitation or sign-in.
 
-Paths below are relative to `/api/v1`, unless stated otherwise.
-Resource IDs in examples are illustrative and must be replaced with existing IDs.
+Protected API operations still require authentication and the appropriate role.
 
-## Authentication
+## Deployed URLs
 
-| Method | Path | Purpose | Access |
-|---|---|---|---|
-| GET | `/auth/csrf` | Obtain a CSRF token and establish or reuse a session. | Public |
-| POST | `/auth/register` | Register a contributor account. | Public, with CSRF |
-| POST | `/auth/login` | Authenticate using username and password. | Public, with CSRF |
-| GET | `/auth/me` | Read the current username and roles. | Authenticated |
-| POST | `/auth/logout` | End the current session. | With valid CSRF |
-
-Authentication uses a server-side session and a `JSESSIONID` cookie.
-The API does not use JWT bearer tokens.
-
-### Session and CSRF Flow
-
-1. Call `GET /auth/csrf`.
-2. Retain the session cookie and the returned token.
-3. Submit login as `application/x-www-form-urlencoded` with `username`
-   and `password`, including the CSRF token.
-4. Retain the updated session cookie after login.
-5. Request a fresh CSRF token after successful authentication.
-6. Include the session cookie and current CSRF header in subsequent writes.
-
-The CSRF response supplies `headerName`, `parameterName`, and `token`.
-The configured header name is `X-CSRF-TOKEN`.
-
-Registration accepts:
-
-```json
-{
-  "username": "example_contributor",
-  "password": "replace-with-a-valid-private-password"
-}
-```
-
-Public registration grants the `CONTRIBUTOR` role.
-Clients cannot assign themselves administrative privileges.
-
-## Governorates and Villages
-
-| Method | Path | Purpose | Access |
-|---|---|---|---|
-| GET | `/governorates` | List governorates. | Public |
-| POST | `/governorates` | Create a governorate. | Administrator |
-| GET | `/villages` | List villages with pagination and sorting. | Public |
-| GET | `/villages/search` | Search names and filter by governorate. | Public |
-| GET | `/villages/suggest` | Retrieve ranked name suggestions. | Public |
-| GET | `/villages/{id}` | Read a village profile. | Public |
-| POST | `/villages` | Create a village. | Administrator |
-| PUT | `/villages/{id}` | Replace editable village details. | Administrator |
-| DELETE | `/villages/{id}` | Delete a village when dependencies permit. | Administrator |
-
-Search includes primary and alternative names.
-
-### Search Parameters
-
-| Parameter | Purpose |
+| Resource | URL |
 |---|---|
-| `q` | Literal name search text. |
-| `governorateId` | Filter by governorate. |
-| `page` | Zero-based page number. |
-| `size` | Page size, from 1 to 100. |
-| `sort` | `id`, `nameAr`, or `nameEn`. |
-| `direction` | `asc` or `desc`. |
+| Website | https://qaryati-five.vercel.app/ |
+| Backend Origin | https://qaryati-xkls.onrender.com |
+| API Base URL | https://qaryati-xkls.onrender.com/api/v1 |
+| Public API Documentation | https://ydz42ovs0s.apidog.io/ |
 
-Search defaults are page `0`, size `20`, sort `id`, and direction `asc`.
+The Apidog environment uses the backend origin as its Base URL:
 
-Example:
-
-```http
-GET /api/v1/villages/search?q=بتير&page=0&size=10&sort=nameAr&direction=asc
+```text
+https://qaryati-xkls.onrender.com
 ```
 
-Paginated village responses contain `content` and pagination metadata.
-Other resource collections may have their own documented response structures.
+Endpoint paths already include `/api/v1`, so this prefix should not be added twice.
 
-## Alternative Names
+## API Style
 
-Base path: `/villages/{villageId}/names`
+Qaryati exposes an HTTP API with resource-oriented paths under `/api/v1`.
 
-| Method | Relative Path | Purpose | Access |
-|---|---|---|---|
-| GET | Base path | List alternative names. | Public |
-| POST | Base path | Add an alternative name. | Administrator |
-| PUT | `/{id}` | Replace an alternative name. | Administrator |
-| DELETE | `/{id}` | Delete an alternative name. | Administrator |
+The API uses:
 
-## Documented Neighbor Relationships
+- GET for reading resources.
+- POST for creation and selected workflow actions.
+- PUT for supported updates and relationship operations.
+- DELETE for supported deletion and unlinking operations.
 
-Base path: `/villages/{villageId}/neighbors`
+Most application request and response bodies use JSON. Login accepts form-encoded credentials.
 
-| Method | Relative Path | Purpose | Access |
-|---|---|---|---|
-| GET | Base path | List documented neighbors. | Public |
-| PUT | `/{neighborVillageId}` | Create or update a directed relationship. | Administrator |
-| DELETE | `/{neighborVillageId}` | Remove a directed relationship. | Administrator |
+## Main Resource Areas
 
-Self-links are rejected. Relationships are directed and are not automatically
-mirrored in the opposite direction.
+| Area | Purpose |
+|---|---|
+| Authentication | CSRF token retrieval, registration, login, logout, and current-user information. |
+| Governorates | Browsing governorates and authorized creation. |
+| Villages | Searching, viewing, suggesting, and managing village profiles. |
+| Population | Source-backed records, review, corrections, conflicts, and summaries. |
+| History | Historical contributions and review operations. |
+| Heritage | Heritage contributions and review operations. |
+| Economic activities | Economic contributions and review operations. |
+| Facilities | Facility contributions and review operations. |
+| Alternative names | Managing alternative village names. |
+| Documented neighbors | Listing, linking, and unlinking village relationships. |
+| Sources and references | Managing sources and their village associations. |
+| Geocoding | Coordinate lookup and authorized application of results. |
+| Audit | Authorized access to change records. |
 
-## Sources and Provenance
+Exact methods, paths, required fields, and access requirements are provided in Apidog.
 
-| Method | Path | Purpose | Access |
-|---|---|---|---|
-| GET | `/sources` | Search full source records. | Administrator |
-| GET | `/sources/{id}` | Read a full source record. | Administrator |
-| POST | `/sources` | Create a source. | Administrator |
-| PUT | `/sources/{id}` | Replace a source. | Administrator |
-| DELETE | `/sources/{id}` | Delete an unreferenced source. | Administrator |
-| GET | `/source-references` | Search limited source references for contributions. | Contributor, Verifier, or Administrator |
-| GET | `/villages/{villageId}/sources` | List village-level source associations. | Administrator |
-| PUT | `/villages/{villageId}/sources/{sourceId}` | Create or update a citation link. | Administrator |
-| DELETE | `/villages/{villageId}/sources/{sourceId}` | Remove a citation link. | Administrator |
+## Exploration Endpoints
 
-Public evidence responses include limited supporting source metadata.
-Public readers do not need access to the source-management endpoints.
+| Feature | Method and Path |
+|---|---|
+| Similar village recommendations | `GET /api/v1/villages/{villageId}/recommendations` |
+| Village comparison | `GET /api/v1/villages/compare` |
+| Village timeline | `GET /api/v1/villages/{villageId}/timeline` |
+| Geographic neighbor suggestions | `GET /api/v1/villages/{villageId}/neighbors/suggestions` |
+| Village data completeness | `GET /api/v1/villages/{villageId}/data-quality` |
+| Administrative data-quality report | `GET /api/v1/admin/data-quality/report` |
 
-## Population Records
+The administrative data-quality report requires the ADMINISTRATOR role.
 
-Base path: `/villages/{villageId}/population-records`
+Recommendations are explainable similarity results, not probabilities. Completeness indicators describe the availability of information rather than proving its accuracy.
 
-| Method | Relative Path | Purpose | Access |
-|---|---|---|---|
-| GET | Base path | List visible population claims. | Public, with visibility rules |
-| GET | `/{recordId}` | Read a visible claim. | Public, with visibility rules |
-| GET | `/{recordId}/conflicts` | Find potential disagreements under explicit comparison rules. | Public, with visibility rules |
-| POST | Base path | Submit a pending claim. | Contributor or Administrator |
-| PUT | `/{recordId}` | Replace the author's pending claim. | Contributor or Administrator, subject to ownership |
-| POST | `/{recordId}/review` | Approve or reject another author's pending claim. | Verifier or Administrator |
-| POST | `/{recordId}/corrections` | Submit a correction to the author's reviewed claim. | Contributor or Administrator, subject to ownership |
+Geographic neighbor suggestions are read-only results and do not automatically create documented village relationships.
 
-Population claims preserve their source, year, comparison context,
-review state, and correction lineage.
+## Example Public Request
 
-Different approved source claims are retained rather than silently averaged.
+The following request retrieves a page of villages:
 
-### Example Population Submission
-
-The following is a synthetic payload illustrating the request format.
-It is not a factual claim about an actual village.
-
-```json
-{
-  "sourceId": 1,
-  "populationValue": 1000,
-  "referenceYear": 2017,
-  "comparisonContext": "Usual resident population within the documented locality boundary",
-  "citationDetails": "Table 1, page 10",
-  "notes": "Illustrative request only."
-}
+```bash
+curl --request GET \
+  'https://qaryati-xkls.onrender.com/api/v1/villages?page=0&size=10'
 ```
 
-The referenced source and village must exist.
-The API sets ownership and initial review state.
+The returned records depend on the data currently available in the deployed database.
 
-## History, Heritage, Economy, and Facilities
+For paginated endpoints, consult the documented parameters and response schema. Supported filtering and sorting options vary by endpoint.
 
-| Module | Base Path | Update Data Property |
-|---|---|---|
-| History | `/villages/{villageId}/history-entries` | `entry` |
-| Heritage | `/villages/{villageId}/heritage-items` | `item` |
-| Economy | `/villages/{villageId}/economic-activities` | `activity` |
-| Facilities | `/villages/{villageId}/facilities` | `facility` |
+## Authentication: Session and CSRF
 
-Each module provides:
+Authentication uses a server-side HTTP session and a session cookie.
 
-| Method | Relative Path | Purpose | Access |
-|---|---|---|---|
-| GET | Base path | Search and paginate visible records. | Public, with visibility rules |
-| GET | `/{id}` | Read a visible record. | Public, with visibility rules |
-| POST | Base path | Submit pending evidence. | Authenticated persisted user |
-| PUT | `/{id}` | Replace the author's pending submission. | Author only |
-| POST | `/{id}/review` | Approve or reject pending evidence. | Administrator, excluding self-review |
+State-changing requests require a CSRF token associated with the same session, including login, logout, and registration.
 
-These modules do not expose deletion endpoints.
+### Login Sequence
 
-Updates wrap the module-specific data and an `expectedVersion`.
-Population updates instead use the data property `claim`.
+1. Call `GET /api/v1/auth/csrf`.
+2. Preserve the session cookie returned by the server.
+3. Read the CSRF token and header name from the response.
+4. Send `POST /api/v1/auth/login` using `application/x-www-form-urlencoded`.
+5. Include `username`, `password`, the session cookie, and the CSRF header.
+6. Preserve the updated session cookie returned after successful login.
+7. Call `GET /api/v1/auth/csrf` again because login rotates the token.
+8. Use the current cookie and token for subsequent protected writes.
 
-### Review Request
+A successful login does not grant unrestricted access. Endpoint authorization and business rules still apply.
 
-```json
-{
-  "expectedVersion": 0,
-  "decision": "APPROVE"
-}
+### Logout
+
+Send:
+
+```text
+POST /api/v1/auth/logout
 ```
 
-Rejection uses `decision: "REJECT"` and requires a nonblank `reason`.
-The version must match the current record version.
+Include the session cookie and current CSRF token. A successful logout invalidates the session.
 
-## Public Analytics
+## Authorization and Public Visibility
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/population-summaries/governorates` | Summarize approved population evidence while preserving competing ranges. |
-| GET | `/villages/{id}/data-quality` | Report evidence coverage across six dimensions. |
-| GET | `/villages/{id}/recommendations?limit=5` | Suggest similar villages with explainable scores. |
-| GET | `/villages/compare?ids=1,2,3` | Compare two to four distinct villages. |
-| GET | `/villages/{id}/timeline` | Combine explicitly dated approved history and effective population claims. |
-| GET | `/villages/{id}/neighbors/suggestions?limit=5&maxDistanceKm=25` | Suggest nearby villages from available coordinates. |
+Public read endpoints can be accessed without signing in where permitted by the security configuration.
 
-Important interpretation rules:
+Protected operations use the following roles:
 
-- Coverage indicates evidence availability, not factual accuracy.
-- Recommendation scores are deterministic similarity indices, not probabilities.
-- Comparison preserves conflicting population evidence.
-- Population density is indicative when boundary and date alignment cannot be verified.
-- Geographic suggestions do not create documented neighbor relationships.
-- Missing information is explicitly represented rather than invented.
+- CONTRIBUTOR
+- VERIFIER
+- ADMINISTRATOR
 
-## Administrator Analytics and Auditing
+Additional checks can apply to ownership, review state, expected version, and separation between creator and reviewer.
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/admin/data-quality/report` | Identify coverage gaps across visible villages. |
-| GET | `/audit-logs` | Search supported changes and review decisions. |
-
-Both endpoints require the `ADMINISTRATOR` role.
-
-## Geocoding
-
-| Method | Path | Purpose | Access |
-|---|---|---|---|
-| GET | `/villages/{villageId}/geocode` | Request external coordinate suggestions. | Administrator |
-| POST | `/villages/{villageId}/geocode/apply` | Apply a currently offered suggestion. | Administrator |
-
-The apply request identifies a suggestion using `placeId`.
-
-Suggestions do not automatically change stored data.
-Applying coordinates records provider and place provenance in the audit history.
+Public contribution responses expose approved workflow-managed content according to the endpoint's visibility rules. Importing content does not automatically approve it.
 
 ## Errors and Status Codes
 
-Errors use `application/problem+json` and the RFC 9457 ProblemDetail structure.
-Validation failures may include an `errors` array of field/message pairs.
-Application error responses include a request correlation identifier.
+Errors use structured Problem Detail responses.
 
-| Status | Typical Meaning |
+Depending on the operation, responses can include:
+
+| Status | Meaning |
 |---|---|
-| 200 | Successful read or update. |
-| 201 | Resource created. |
-| 204 | Successful operation without a response body. |
-| 400 | Invalid request or validation failure. |
-| 401 | Authentication required or invalid login credentials. |
-| 403 | Insufficient permission, invalid CSRF, or prohibited self-review. |
-| 404 | Resource not found or not visible to the caller. |
-| 409 | Version conflict, duplicate claim, invalid workflow transition, or blocked deletion. |
-| 429 | Rate limit exceeded; inspect `Retry-After`. |
-| 503 | External geocoding is disabled or unavailable. |
+| `200` | Successful read or operation returning a body. |
+| `201` | Resource created. |
+| `204` | Successful operation without a response body. |
+| `400` | Invalid input or request parameters. |
+| `401` | Authentication is missing or credentials are invalid. |
+| `403` | Access denied or CSRF validation failed. |
+| `404` | Requested resource was not found. |
+| `409` | A conflict, such as an incompatible state or concurrent update. |
+| `415` | Unsupported request content type. |
+| `429` | Request rate limit exceeded. |
+| `500` | Unexpected server error. |
 
-These are common application statuses, not an exhaustive list of HTTP responses.
+Not every endpoint returns every status listed above. The endpoint reference defines its documented responses.
 
-## API Schemas and Interactive Documentation
+Problem responses can include a request ID that helps correlate a failure with backend logs. Internal stack traces and sensitive implementation details are not intended for client responses.
 
-When enabled, springdoc exposes:
+## OpenAPI and Swagger UI
 
-- OpenAPI JSON: `/v3/api-docs`
-- Swagger UI entry point: `/swagger-ui.html`
+The backend uses springdoc-openapi to generate its API specification.
 
-These paths are outside `/api/v1`.
+When enabled, the standard documentation paths are:
 
-Generated OpenAPI documentation provides request and response schemas.
-Swagger availability depends on the active configuration and is disabled
-by default in the production profile.
+```text
+/v3/api-docs
+/swagger-ui.html
+```
 
-This wiki describes the implemented API. It does not imply that a public
-deployment or a public Postman/Apidog documentation link has already been published.
+The production configuration disables these endpoints by default unless `QARYATI_API_DOCS_ENABLED` explicitly enables them.
+
+Apidog hosts a published copy of the imported specification. It should be updated when endpoint contracts change.
+
+## Trying Requests in Apidog
+
+1. Open the public documentation.
+2. Select a public GET endpoint.
+3. Check that the request URL uses the Render backend.
+4. Supply any required path or query parameters.
+5. Use **Try it** to send the request.
+
+Displayed response examples illustrate the schema and are not necessarily live database results.
+
+Browser-based execution depends on network access and the backend's CORS and cookie policies. A successful public GET does not establish that authenticated write operations have also been tested.
+
+For authenticated testing, preserve cookies and follow the complete CSRF flow. Do not publish real passwords, session cookies, or CSRF tokens in examples.
+
+## Keeping Documentation Current
+
+- Update the imported OpenAPI specification when methods, paths, parameters, or schemas change.
+- Match existing endpoints by method and path to avoid duplicates.
+- Keep the published environment pointed at the deployed backend.
+- Recheck the public documentation after saving changes.
+
+Adding village records does not require changing the API documentation unless the API contract also changes.
+
+## Related Pages
+
+- [Security and Authorization](Security-and-Authorization)
+- [Architecture](Architecture)
+- [Installation and Running](Installation-and-Running)
