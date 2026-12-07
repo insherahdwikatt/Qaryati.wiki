@@ -2,157 +2,166 @@
 
 ## Repository
 
-[Qaryati on GitHub](https://github.com/insherahdwikatt/Qaryati)
+The Qaryati repository is available at:
 
-The repository contains the backend, frontend, database migrations,
-automated tests, curated datasets, import scripts, and technical documentation.
+https://github.com/insherahdwikatt/Qaryati
 
-The `main` branch is the integration branch. Feature work is developed
-on team branches and integrated through the repository's collaboration workflow.
+It contains the backend, frontend, database migrations, tests, import tools, performance scripts, and project documentation.
+
+The GitHub Wiki provides a structured explanation of the system:
+
+https://github.com/insherahdwikatt/Qaryati/wiki
 
 ## Repository Structure
 
 | Path | Contents |
 |---|---|
-| `src/main/java/com/qaryati/` | Backend feature modules and shared infrastructure. |
-| `src/main/resources/` | Application configuration, database migrations, and packaged backend resources. |
-| `src/test/` | Backend automated tests and test configuration. |
-| `frontend/` | React application, styles, map assets, and frontend utility tests. |
-| `docs/` | Requirements, architecture, database design, workflows, datasets, and technical guides. |
+| `src/main/java/com/qaryati/` | Backend application code, organized primarily by feature. |
+| `src/main/resources/` | Application configuration and bundled resources. |
+| `src/main/resources/db/migration/` | Versioned Flyway migrations. |
+| `src/test/` | Backend automated tests and test resources. |
+| `frontend/` | React application, frontend tests, assets, and build configuration. |
+| `docs/` | Technical documentation, dataset references, and development notes. |
 | `docs/adr/` | Architecture Decision Records. |
-| `scripts/` | PowerShell village-data import, export, and verification tools. |
-| `perf/` | k6 workloads and performance-testing instructions. |
+| `scripts/` | Data export, import, and verification scripts. |
+| `perf/` | k6 workloads and execution instructions. |
+| `.mvn/`, `mvnw`, `mvnw.cmd` | Maven Wrapper configuration and launchers. |
 | `pom.xml` | Backend dependencies and Maven build configuration. |
-| `mvnw` and `mvnw.cmd` | Maven Wrapper entry points. |
 | `Dockerfile` | Backend container build. |
-| `compose.yaml` | Backend and PostgreSQL development environment. |
-| `compose.starter.yaml` | Explicit starter-import configuration. |
-| `README.md` | Project overview and entry point to setup and documentation. |
+| `compose.yaml` | Local backend and PostgreSQL orchestration. |
+| `frontend/vercel.json` | Forwarding of frontend `/api` requests to Render. |
 
-## Development Approach
+## Team Collaboration
 
-Qaryati was developed incrementally around the problem of organizing
-scattered, incomplete, and sometimes conflicting village information.
+The project was developed collaboratively by:
 
-The implemented work covers the following areas:
+- Insherah Dwikat.
+- Raya Barakat.
+- Meera Istetieh.
+- Masoud Hammouz.
 
-| Area | Implemented Response |
-|---|---|
-| Structured information | Relational village, geography, population, history, heritage, economy, and facility models. |
-| Traceability | Sources, citation links, and actor-attributed audit records. |
-| Controlled contributions | Authentication, ownership checks, pending submissions, and independent review. |
-| Conflicting evidence | Multiple population claims, explicit comparison contexts, and correction lineage. |
-| Reliable APIs | Versioned routes, validated DTOs, pagination, and consistent errors. |
-| External service failures | Geocoding abstraction, timeouts, pacing, bounded retries, and caching. |
-| Read performance | Measured suggestion-query optimization and bulk analytics queries. |
-| User access | Arabic RTL browsing, map exploration, printable cards, and comparison tools. |
+Work included requirements analysis, architecture, backend modules, security, data preparation, frontend development, testing, performance investigation, deployment, and documentation.
 
-This table describes implemented problem-solving areas rather than
-assigning undocumented dates or individual contributions.
+Git history records implementation changes and integration activity. It does not capture every discussion, shared investigation, or review contribution.
 
-## Feature Workflow
+The Progress Report provides the development milestones and contribution narrative.
 
-The documented team workflow is:
+## Branches and Integration
 
-1. Update the intended base branch.
-2. Create or use the relevant feature branch.
-3. Implement a focused change.
-4. Run checks appropriate to the affected functionality.
-5. Review the diff and stage the intended files.
-6. Commit and push the feature branch.
-7. Open a pull request targeting the integration branch.
-8. Review and resolve relevant feedback before merging.
+The repository uses `main` as the integrated project branch.
 
-Git history and pull requests provide evidence of the actual work performed.
-This workflow description does not claim that every historical commit
-followed an identical process.
+Team and task branches support development before integration. Commits and pull requests provide traceability for changes and their review.
+
+Branch names identify development work; they are not application roles or independent runtime services.
+
+## Updating a Local Checkout
+
+Before updating, inspect the current branch and working tree:
+
+```powershell
+git branch --show-current
+git status --short
+git fetch origin
+```
+
+If the working tree is clean, a developer can bring the latest integrated changes into their current working branch:
+
+```powershell
+git merge origin/main
+```
+
+Review any conflicts before continuing.
+
+Local modifications should be committed or deliberately preserved before integration. Discarding changes should be an explicit decision.
 
 ## Change Verification
 
-Applicable checks include:
+Verification depends on the affected area.
 
-- Backend compilation and automated tests.
-- Frontend utility tests, lint, and production build.
-- Database constraint and migration verification.
-- Authorization and visibility checks.
-- Import repeat-run verification.
-- Manual checks of affected user workflows.
-- Performance measurements when changing query behavior.
-
-Test results must be associated with the revision and environment that
-produced them. Historical results do not automatically verify later changes.
-
-## Architecture Decision Records
-
-The repository contains eight ADRs.
-
-| ADR | Decision Area |
+| Change Area | Relevant Checks |
 |---|---|
-| ADR-001 | Technology stack. |
-| ADR-002 | Modular monolith architecture. |
-| ADR-003 | Session authentication. |
-| ADR-004 | Transactional provenance and auditing. |
-| ADR-005 | Population review and competing evidence. |
-| ADR-006 | External geocoding. |
-| ADR-007 | Explainable content-based recommendations. |
-| ADR-008 | Multi-village comparison preserving competing evidence. |
+| Backend behavior | Unit and integration tests for the affected feature. |
+| Security | Authentication, role, ownership, CSRF, and denied-operation checks. |
+| Database schema | Flyway migration and constraint tests. |
+| Frontend | Lint, production build, relevant tests, and visual checks. |
+| Data import | Source matching, repeatability, and preservation of existing records. |
+| Query optimization | Result equivalence, query plans, and comparable performance measurements. |
+| Deployment | Public URL, API connectivity, configuration, and required account workflows. |
+| Documentation | Agreement with the implemented code and published links. |
 
-ADRs explain the context, considered options, decisions, and consequences.
-Earlier records retain their historical context and should be read
-alongside the current implementation.
+A successful build is not a substitute for running the relevant tests.
 
-[Browse Architecture Decision Records](https://github.com/insherahdwikatt/Qaryati/tree/main/docs/adr)
+## Database Changes and Content Changes
 
-## Database Change Policy
+Schema changes are recorded as Flyway migrations.
 
-Flyway migrations are versioned with the application.
+Curated dataset files and source documentation are stored separately from the live database.
 
-Applied migrations are preserved. New schema changes should be introduced
-through a new migration rather than rewriting an applied migration.
+Pushing code to GitHub does not transfer local records, accounts, or review decisions to the deployed database. Content import and account setup are separate operational steps.
 
-Database constraints, service rules, and tests work together to protect
-existing information.
+Existing migrations should remain traceable. New schema changes should be introduced through appropriate new migrations.
 
-## Dataset and Database Distinction
+## Deployment Configuration
 
-Versioned dataset files can be shared through Git.
-A running PostgreSQL database is separate from the repository.
+The frontend is hosted on Vercel:
 
-The following are not automatically transferred by pushing code:
+https://qaryati-five.vercel.app/
 
-- Local user accounts and credentials.
-- Local review decisions and approvals.
-- Database changes made only through the running application.
-- Records that have not been exported into a versioned dataset.
+The backend is hosted on Render:
 
-A fresh environment therefore requires explicit configuration and
-the appropriate documented data-import process.
+https://qaryati-xkls.onrender.com
 
-## Documentation Organization
+The frontend supports `VITE_API_URL`, and the Vercel rewrite forwards `/api` requests to Render.
 
-Documentation is divided between:
+The repository provides the backend Docker build and production configuration options. Actual service settings and credentials are configured in the hosting environment.
 
-- **README:** Quick project overview and setup entry point.
-- **Repository guides:** Detailed implementation and operating instructions.
-- **ADRs:** Reasons behind architectural decisions.
-- **Wiki:** Navigable explanation of the system.
-- **Final report:** Instructor-required project narrative and evaluation evidence.
-- **Progress report:** Development progress and substantiated team contributions.
+## Documentation Maintenance
 
-Public Postman or Apidog documentation is a separate submission item.
-The wiki's API overview does not replace that public documentation link.
+The repository and Wiki describe different aspects of the same implementation:
 
-## Contribution Traceability
+- The README introduces the project and its setup.
+- The Wiki organizes the system explanation.
+- Architecture Decision Records explain significant design choices.
+- Dataset documentation records research sources and import behavior.
+- The performance report records a specific measurement study.
+- Apidog publishes the API contract.
 
-Individual contributions should be described using commits, pull requests,
-and relevant work records.
+Some repository documents describe earlier development milestones. Their dates and scope should be considered when reading historical test totals or policy notes.
 
-The final report and progress report should identify actual responsibilities
-without assigning work solely from file ownership or the presence of a branch.
+When behavior changes, update the relevant documentation rather than carrying forward outdated claims.
 
-## Related Repository Guides
+## Public API Documentation
 
-- [Requirements](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/requirements.md)
-- [Use Cases](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/use-cases.md)
-- [Architecture](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/architecture.md)
-- [Team Handoff](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/team-handoff.md)
+The published API reference is available at:
+
+https://ydz42ovs0s.apidog.io/
+
+Its environment points to the deployed backend.
+
+Update the imported specification when API contracts change. Adding village records does not require a documentation update unless the contract also changes.
+
+## Credentials and Generated Files
+
+Passwords, session cookies, tokens, and private deployment values must not be committed or included in public documentation.
+
+Generated dependency folders, build outputs, and local test reports are not substitutes for source files or reproducible instructions.
+
+Raw performance evidence should be retained with enough context to identify the tested version, workload, and environment.
+
+## Submission Links
+
+| Resource | Link |
+|---|---|
+| GitHub Repository | https://github.com/insherahdwikatt/Qaryati |
+| Project Wiki | https://github.com/insherahdwikatt/Qaryati/wiki |
+| Live Website | https://qaryati-five.vercel.app/ |
+| Public API Documentation | https://ydz42ovs0s.apidog.io/ |
+
+Before submission, confirm that the repository, Wiki, and required report links are accessible to the evaluator without invitations.
+
+## Related Pages
+
+- [Technology Stack](Technology-Stack)
+- [Architecture](Architecture)
+- [Installation and Running](Installation-and-Running)
+- [Testing and Performance](Testing-and-Performance)
