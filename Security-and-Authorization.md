@@ -2,198 +2,202 @@
 
 ## Security Model
 
-Qaryati combines authentication, role-based authorization, ownership checks,
-review-state rules, and database constraints.
+Qaryati uses Spring Security for session authentication, CSRF protection, and explicit endpoint authorization.
 
-Access is checked at both the HTTP security layer and applicable service methods.
-Routes without an explicit access policy are denied by default.
+Security rules are enforced by the backend. Hiding a button in the frontend is not an authorization control.
+
+The system combines:
+
+- HTTP method and path rules.
+- Method-level authorization on secured services.
+- Ownership and contribution-state checks.
+- Database constraints.
+- Audit recording for supported changes.
 
 ## Authentication
 
-The application authenticates persisted user accounts using Spring Security.
+Accounts and roles are stored in PostgreSQL. Passwords are hashed using BCrypt with a strength of 12.
 
-- Passwords are hashed with BCrypt using cost 12.
-- Successful login establishes a server-side session.
-- The browser or API client retains the `JSESSIONID` cookie.
-- Authentication does not use JWT bearer tokens.
-- Public registration assigns the `CONTRIBUTOR` role.
-- Administrative roles cannot be requested through public registration.
+After successful login, Spring Security maintains authentication through a server-side HTTP session and a `JSESSIONID` cookie.
 
-Session authorities represent the roles loaded at authentication time.
-Role changes do not automatically refresh existing sessions.
+The application does not use JWT authentication. The current schema does not provide database-backed HTTP session storage.
 
-## Roles
+### Login Flow
 
-| Actor | Main Permissions |
-|---|---|
-| Anonymous visitor | Read public village information and approved evidence. |
-| `CONTRIBUTOR` | Submit population claims, manage their own pending claims, and submit other reviewed content. |
-| `VERIFIER` | Review another author's population claims and inspect population evidence according to reviewer visibility rules. |
-| `ADMINISTRATOR` | Manage protected resources, review evidence, access audit records, and use administrative tools. |
+1. Request `GET /api/v1/auth/csrf`.
+2. Preserve the session cookie and returned CSRF token.
+3. Submit `POST /api/v1/auth/login` as `application/x-www-form-urlencoded`.
+4. Include the username, password, session cookie, and CSRF header.
+5. Preserve the updated session cookie after login.
+6. Request a new CSRF token before performing authenticated writes.
 
-For history, heritage, economy, and facilities, any authenticated persisted
-user may submit evidence. Ownership and record state control editing.
+Login rotates the session identifier and CSRF token.
 
-An administrator does not bypass ownership or self-review restrictions.
+### Current User and Logout
 
-## Permission Summary
+- `GET /api/v1/auth/me` returns the authenticated user's profile.
+- `POST /api/v1/auth/logout` requires a valid CSRF token and invalidates the session.
+
+Invalid credentials produce a structured `401 Unauthorized` response.
+
+## Public Registration
+
+Public registration is available through:
+
+```text
+POST /api/v1/auth/register
+```
+
+Registration requires a valid CSRF token.
+
+New accounts receive the CONTRIBUTOR role only. Clients cannot choose administrative or verifier privileges through registration.
+
+Passwords are validated and hashed, duplicate usernames are rejected, and registration does not automatically log the user in.
+
+## Roles and Permissions
 
 | Operation | Access Rule |
 |---|---|
-| Browse villages and public analytics | Public. |
-| Create governorates | Administrator. |
-| Create, replace, or delete villages | Administrator. |
-| Manage alternative names and documented neighbors | Administrator. |
-| Manage full sources and village-source links | Administrator. |
-| Submit population claims | Contributor or Administrator. |
-| Edit a pending population claim | Eligible author only. |
-| Review a population claim | Verifier or Administrator, excluding its author. |
-| Submit history, heritage, economy, or facility evidence | Authenticated persisted user. |
-| Edit pending reviewed content | Its author only. |
-| Review history, heritage, economy, or facility evidence | Administrator, excluding its author. |
-| Apply geocoding suggestions | Administrator. |
-| Read audit logs and the administrative coverage report | Administrator. |
+| Browse public village information | Public, subject to content visibility rules. |
+| Create governorates and create, update, or delete village profiles | ADMINISTRATOR. |
+| Manage alternative names and documented neighbor relationships | ADMINISTRATOR writes; public reads. |
+| Create population claims and submit corrections | CONTRIBUTOR or ADMINISTRATOR, with ownership and state checks. |
+| Update population claims | CONTRIBUTOR or ADMINISTRATOR, limited to their own pending records. |
+| Review population claims | VERIFIER or ADMINISTRATOR, excluding self-review. |
+| Create and update history, heritage, economic activity, and facility contributions | Authenticated persisted users, limited by ownership and pending-state rules. |
+| Review those four content types | ADMINISTRATOR, excluding self-review. |
+| Manage sources and village-source associations | ADMINISTRATOR. |
+| Read audit records | ADMINISTRATOR. |
+| Look up and apply geocoding results | ADMINISTRATOR. |
+| Read minimal source references for contributions | CONTRIBUTOR, VERIFIER, or ADMINISTRATOR. |
+| Read recommendations, comparisons, timelines, nearby suggestions, and village completeness indicators | Public. |
+| Read the administrative data-quality report | ADMINISTRATOR. |
 
-## Evidence Visibility
+VERIFIER is a reviewer for population records; that role alone does not grant review authority over the other content modules.
 
-Public readers see only approved, workflow-managed evidence.
+ADMINISTRATOR does not bypass ownership, state, or self-review restrictions.
 
-For history, heritage, economy, and facilities:
+## Deny-by-Default Authorization
 
-- Authors can also inspect their own pending and rejected submissions.
-- Administrators can inspect all records, including legacy records.
-- Private author and review metadata is omitted from public responses.
+The HTTP security configuration explicitly lists permitted methods and paths, then denies unmatched requests.
 
-Population has a separate visibility policy:
+A new endpoint requires an explicit access policy. An administrator does not automatically gain access to an unlisted route.
 
-- Contributors can inspect their own claims in addition to public evidence.
+Method-level security provides additional protection for annotated application services. Business rules enforce ownership and valid workflow transitions.
+
+## Contribution Visibility and Review
+
+Workflow-managed contributions use:
+
+- `PENDING`
+- `APPROVED`
+- `REJECTED`
+
+Public views expose approved workflow-managed contributions according to each endpoint's visibility rules.
+
+For population records:
+
+- Public users see approved records.
+- Contributors can also see their own records.
 - Verifiers and administrators have reviewer visibility.
-- Public responses expose the public evidence view rather than internal metadata.
 
-Existing unmanaged records are not automatically approved or published.
+For history, heritage, economic activities, and facilities:
 
-## Independent Review
+- Public users see approved records.
+- Authenticated users can also see their own contributions.
+- Administrators have review visibility.
 
-New reviewable evidence starts as `PENDING`.
+A creator cannot approve or reject their own contribution, including when the creator is an administrator.
 
-The review workflow enforces:
-
-- The reviewer must differ from the author.
-- Rejection requires a nonblank reason.
-- Only pending evidence can receive its initial review.
-- Reviewed content cannot be silently overwritten.
-- Population corrections preserve the previous claim through a successor record.
-
-Approval indicates completion of the application's review workflow.
-It is not an automatic guarantee that a claim is factually correct.
+Rejections require a reason. Version checks help prevent one user's update from silently overwriting another change.
 
 ## CSRF Protection
 
-CSRF protection applies to unsafe requests, including login, registration,
-logout, and data mutations.
+CSRF protection remains enabled for state-changing requests, including registration, login, and logout.
 
-Clients obtain a token from:
+The token must belong to the same session as the request cookie.
 
-```http
-GET /api/v1/auth/csrf
-```
+A request with a missing or invalid token can return `403 Forbidden` before authorization is evaluated. Therefore, a failed write without a valid CSRF token does not by itself demonstrate a role-permission failure.
 
-The response includes the token and its header name.
-Clients retain the associated session cookie and send the current token
-using `X-CSRF-TOKEN`.
+## Session Cookies and HTTPS
 
-After successful login, clients obtain a fresh token before further writes.
-Missing or invalid CSRF tokens result in a forbidden response.
+Session cookies are configured as HttpOnly.
 
-## Browser Access and Cookies
+The shared configuration defaults to:
 
-Cross-origin access is configured using an explicit origin allowlist.
-Credentialed browser requests must use an allowed origin.
+- A 30-minute session timeout.
+- `SameSite=Lax`.
+- A configurable Secure flag.
 
-Session cookies must be configured appropriately for the deployment environment.
-For HTTPS deployment, `QARYATI_SESSION_COOKIE_SECURE` must be explicitly enabled.
+The production profile enables secure cookies by default and supports forwarded headers from a TLS-terminating proxy.
 
-The Docker Compose configuration defaults this setting to false for local HTTP,
-so production profile selection alone does not override that Compose default.
+Actual deployment behavior depends on the selected profile and environment settings.
 
-## Request Validation and Concurrency
+Role authorities are captured at login. Database role changes are not automatically refreshed on every request; users must log out and log in again to obtain updated authorities.
 
-Request DTO validation checks required fields, accepted values, numeric ranges,
-and relevant cross-field relationships.
+## CORS and Deployed Requests
 
-Services additionally enforce:
+Credentialed CORS uses an explicit list of allowed origins. Wildcard origins are not accepted by the CORS configuration.
 
-- Resource existence.
-- Ownership.
-- Allowed review transitions.
-- Source requirements.
-- Correction rules.
-- Expected record versions.
+The Vercel configuration forwards `/api` requests to the Render backend. When the frontend uses a relative API base, those requests use the frontend origin from the browser's perspective.
 
-Stale versions return a conflict response rather than overwriting newer work.
-Database constraints provide additional integrity protection.
+Direct browser requests from another origin, including API documentation tools, remain subject to CORS and browser cookie policies.
+
+Publishing API documentation does not make protected endpoints public.
 
 ## Rate Limiting
 
-Default limits are:
+The backend applies configurable, in-memory request limits.
 
-| Request Category | Default Limit |
-|---|---|
-| Login attempts | 10 per minute per client IP. |
-| Unsafe API requests | 60 per minute per username, or per IP for anonymous requests. |
+Default limits include:
 
-Exceeded limits return `429 Too Many Requests` with a `Retry-After` header.
+- Login and registration: a shared limit of 10 requests per minute per IP address.
+- Authenticated state-changing requests: 60 requests per minute per user.
 
-Limits are configurable and stored in application memory.
-They are not shared automatically between multiple application instances.
+Rate-limited requests receive `429 Too Many Requests`.
 
-## Auditability
+The limiter is process-local. It is not a shared distributed limit across multiple backend instances.
 
-Supported mutations and review decisions create actor-attributed audit records.
+## Validation and Error Responses
 
-Audit records identify:
+Request validation, service rules, and database constraints work together to reject invalid operations.
 
-- The acting user.
-- The target entity type and identifier.
-- The action.
-- Selected changes.
-- The event timestamp.
+Errors use structured Problem Detail responses. Authentication and authorization failures return API responses rather than redirecting clients to an HTML login page.
 
-Required audit records are saved in the same transaction as the business change.
-An audit persistence failure rolls back that change.
+Client-facing errors avoid exposing internal stack traces. Request identifiers support correlation with backend logs.
 
-No-op updates avoid generating unnecessary update events.
+## Audit and Data Protection
 
-## Error Handling and Logging
+Supported business changes record the authenticated actor and affected entity.
 
-Security and application failures use sanitized ProblemDetail responses.
+The audit writer participates in the relevant transaction. Audit creation, editing, and deletion are not exposed as public API operations.
 
-Request correlation uses `X-Request-Id`, allowing a response to be associated
-with its server-side logs.
+Foreign keys protect referenced records. Deleting a village or source does not automatically cascade through its evidence records.
 
-Request logging excludes passwords, session cookies, CSRF tokens,
-request bodies, and query strings.
+## Credentials and Provisioning
 
-Internal implementation details and stack traces are not returned as ordinary
-client-facing error messages.
+Database credentials and account-provisioning values are supplied through environment configuration.
 
-## Secrets and Configuration
+Account provisioning is an explicit, opt-in startup operation and is disabled by default. It is not a public HTTP endpoint and does not modify existing accounts.
 
-Database passwords and provisioning credentials are supplied through
-environment configuration rather than hardcoded application values.
+A local account is not automatically available in a deployed database. Deployment and data migration must account for the required users and roles separately.
 
-Credentials are not part of the public village dataset.
-Account provisioning is opt-in and must not remain enabled unnecessarily.
+Real passwords, session cookies, and CSRF tokens must not be published in GitHub, the Wiki, or Apidog examples.
 
-Public documentation and shared API collections must not include real passwords,
-session cookies, or CSRF tokens.
+## Operational Boundaries
 
-## Current Limitations
+The current implementation does not provide:
 
-- Session authorities do not refresh immediately after role changes.
-- Rate-limit buckets and caches are local to each application instance.
-- The current setup does not provide shared session management across instances.
-- HTTPS, proxy behavior, and cookie settings require verification during deployment.
+- Public administrative user or role management endpoints.
+- Immediate refresh of session authorities after database role changes.
+- Shared session persistence across backend instances.
+- A distributed rate-limit store.
 
-These limits describe the implemented system and should be considered
-when preparing a public deployment.
+These boundaries should be considered when changing the deployment topology.
+
+## Related Pages
+
+- [API Documentation](API-Documentation)
+- [Database Design](Database-Design)
+- [Architecture](Architecture)
+- [Installation and Running](Installation-and-Running)
