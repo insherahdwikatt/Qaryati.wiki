@@ -64,6 +64,7 @@ Research references are distinct from runtime API integrations. More details are
 | k6 | Read and write workload testing and performance comparisons. |
 | PowerShell verification scripts | Testing data import behavior and repeatability. |
 | Git diff checks | Detecting whitespace errors in changes. |
+| Testcontainers | Disposable PostgreSQL instances for isolated backend integration tests. |
 
 Test execution and performance results are documented separately in [Testing and Performance](Testing-and-Performance).
 
