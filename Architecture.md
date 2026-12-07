@@ -22,8 +22,8 @@ Feature-based organization also makes it easier for team members to develop diff
 flowchart TD
     U["User's Browser"] --> V["React Frontend on Vercel"]
     V --> P["Vercel /api Rewrite"]
-    P --> B["Spring Boot Backend on Render"]
-    B --> D[("PostgreSQL Database")]
+    P --> B["Spring Boot Backend on Microsoft Azure"]
+    B --> D[("PostgreSQL Database on Microsoft Azure")]
     B --> N["Nominatim Geocoding"]
     U --> O["OpenStreetMap Tiles"]
     A["Public Apidog Documentation"] -. "Documents backend endpoints" .-> B
@@ -32,9 +32,10 @@ flowchart TD
 | Component | Responsibility |
 |---|---|
 | React frontend | Displays village information, maps, contribution forms, review tools, and exploration features. |
-| Vercel | Hosts frontend assets and forwards requests under `/api` to Render. |
+| Vercel | Hosts frontend assets and forwards requests under `/api` to the Azure backend. |
 | Spring Boot backend | Processes requests, applies business and security rules, and accesses the database. |
 | PostgreSQL | Stores application data and enforces relational constraints. |
+| Microsoft Azure | Hosts the Spring Boot backend and PostgreSQL database. |
 | Nominatim | Provides coordinate lookup results through the backend geocoding integration. |
 | OpenStreetMap | Supplies map tiles requested by the browser. |
 | Apidog | Publishes the API contract and request examples. |
@@ -54,12 +55,12 @@ The repository includes `frontend/vercel.json`, which forwards:
 to:
 
 ```text
-https://qaryati-xkls.onrender.com/api/:path*
+https://qaryati-api-mh.azurewebsites.net/api/:path*
 ```
 
 When the frontend uses `/api/v1` as its API base, browser requests go through the Vercel origin and are forwarded to the backend.
 
-The backend can also be accessed directly using its Render URL. Cross-origin browser requests remain subject to the backend's configured CORS policy.
+The backend can also be accessed directly using its Azure URL. Cross-origin browser requests remain subject to the backend's configured CORS policy.
 
 ## Backend Layers
 
@@ -170,7 +171,7 @@ Repository defaults describe supported behavior. The active hosting settings det
 ## Public Links
 
 - Website: https://qaryati-five.vercel.app/
-- Backend: https://qaryati-xkls.onrender.com
+- Backend: https://qaryati-api-mh.azurewebsites.net
 - API documentation: https://ydz42ovs0s.apidog.io/
 
 ## Architecture Decisions
