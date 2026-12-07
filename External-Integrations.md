@@ -1,192 +1,150 @@
 # External Integrations
 
-## Overview
+Qaryati uses external services for map display and coordinate lookup. It also uses documented research sources and attributed photographs to enrich village profiles.
 
-Qaryati uses external geographic services for coordinate suggestions
-and interactive map display.
+Runtime integrations are distinct from research references: consulting a report does not mean that the application calls that organization's API.
 
-It also includes locally packaged geographic and photographic assets,
-and curated information supported by published references.
+## Integration Overview
 
-These serve different purposes: a runtime API integration is not the
-same as a research source or a bundled dataset.
-
-## Integration Summary
-
-| Service or Resource | Purpose | Access Method |
+| Service or Source | Use | Integration Type |
 |---|---|---|
-| OpenStreetMap Nominatim | Suggest village coordinates. | Backend HTTP API requests. |
-| OpenStreetMap tiles | Display the interactive map background. | Browser tile requests. |
-| geoBoundaries | Provide the administrative boundary overlay. | Locally packaged GeoJSON. |
-| Wikimedia Commons photographs | Illustrate village profiles. | Locally packaged images with attribution metadata. |
-| ARIJ, PCBS, UNESCO, and other references | Support curated village information. | Documented research and explicit data import. |
+| OpenStreetMap | Map tiles and links to geographic locations. | Browser requests and external links. |
+| Nominatim | Looking up candidate coordinates for a village. | Backend HTTP integration. |
+| Wikimedia Commons | Sources for village photographs. | Attributed image assets with project-maintained metadata. |
+| ARIJ, PCBS, UNESCO, and other documented references | Supporting village information and citations. | Research and curated data import. |
 
-## Nominatim Geocoding API
+## OpenStreetMap
 
-Nominatim is Qaryati's backend geographic API integration.
+The frontend uses Leaflet to display an interactive map with OpenStreetMap tiles.
 
-The application searches for a village and returns coordinate candidates
-for administrator inspection. It searches the Arabic name first and can
-fall back to the English name when no candidates are returned.
+Leaflet.markercluster groups nearby markers to make the map easier to navigate.
 
-### Architecture
+Village profiles with coordinates can also provide a link to view their location on OpenStreetMap.
 
-The integration uses:
+### Responsibilities
 
-- `GeocodingProvider`: provider abstraction.
-- `NominatimGeocodingProvider`: external HTTP adapter.
-- `GeocodingService`: suggestion validation, caching, and application orchestration.
-- `VillageService`: coordinate updates and transactional auditing.
+- Leaflet renders the map interface.
+- OpenStreetMap supplies the map tiles.
+- Qaryati supplies village information and available coordinates.
+- Marker clustering changes the presentation of markers, not the stored village data.
 
-The provider abstraction keeps the external API separate from village
-business rules and allows controlled provider substitution in tests.
+Map availability depends on the external tile service and network connectivity. Tile requests can be delayed, fail, or be rate-limited.
 
-### Application Endpoints
+A map-loading issue does not by itself mean that village records are missing from the database.
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/api/v1/villages/{villageId}/geocode` | Retrieve coordinate suggestions. |
-| POST | `/api/v1/villages/{villageId}/geocode/apply` | Apply a selected suggestion using its `placeId`. |
+## Nominatim Geocoding
 
-Both endpoints require the `ADMINISTRATOR` role.
-Applying a suggestion also requires a valid session and CSRF token.
+The backend integrates with OpenStreetMap Nominatim to look up geographic coordinates.
 
-### Validation and Explicit Application
-
-Returned candidates are checked for valid coordinates and configured
-regional bounds.
-
-Suggestions do not automatically change the database.
-An administrator must explicitly select a currently offered candidate.
-
-When applied, the village coordinates and their audit record are saved
-within the same business transaction. The audit records the provider
-and selected place identifier.
-
-An external suggestion is not treated as automatically verified evidence.
-
-## Resilience Controls
-
-Default geocoding settings are:
-
-| Setting | Default |
-|---|---|
-| Connection timeout | 2 seconds. |
-| Read timeout | 5 seconds. |
-| Maximum attempts | 3 total attempts. |
-| Initial retry backoff | 500 milliseconds. |
-| Backoff multiplier | 2.0. |
-| Maximum backoff | 4 seconds. |
-| Minimum interval between provider requests | 1 second. |
-| Successful lookup cache lifetime | 24 hours. |
-| Maximum cache entries | 1,000. |
-| Candidate limit | 5. |
-
-Every attempt, including retries, passes through request pacing.
-
-Eligible transient server and connection failures receive bounded retries.
-Client errors, including provider `429` responses, are not automatically retried.
-Malformed responses are not repeatedly retried.
-
-Successful lookups, including empty results, can be cached.
-Failures are not cached.
-
-Provider failures become controlled `503 Service Unavailable` responses.
-They do not prevent ordinary village browsing or other unrelated API operations.
-
-The integration sends an identifying User-Agent.
-Operator contact information can be supplied through configuration.
-
-## Interactive Map Tiles
-
-The React frontend uses Leaflet and MarkerCluster to display villages.
-
-Map background tiles are requested directly by the browser from:
+The default provider URL is:
 
 ```text
-https://tile.openstreetmap.org/{z}/{x}/{y}.png
+https://nominatim.openstreetmap.org
 ```
 
-These tile requests are separate from Nominatim geocoding requests.
-The backend geocoding cache, pacing, and retry settings do not control
-the browser's map-tile requests.
+Geocoding operations are restricted to ADMINISTRATOR users.
 
-The interface includes OpenStreetMap attribution.
-If tiles are unavailable, the locally supplied boundary and village
-markers can remain available, although the background map may be missing.
+### Lookup and Apply
 
-The application does not claim offline availability of external map tiles.
+Coordinate lookup and applying a result are separate operations:
 
-## Packaged Boundary Data
+1. An administrator requests candidate coordinates.
+2. The backend queries the configured geocoding provider.
+3. The administrator evaluates the result.
+4. Applying coordinates requires a separate authorized operation.
 
-The administrative overlay uses a locally packaged geoBoundaries
-GeoJSON asset.
+An external lookup does not automatically overwrite the village profile. Applied changes follow the application's validation and audit rules.
 
-The overlay represents the State of Palestine administrative geometry,
-covering the West Bank and Gaza. It should not be confused with the
-larger regional extent used to frame the map.
+### Reliability Controls
 
-The bundled asset avoids a runtime boundary-API dependency.
-Its source and CC BY 4.0 attribution are documented in the map guide.
+The integration provides configurable:
+
+- Connection and read timeouts.
+- Request pacing.
+- Retries for eligible failures.
+- Retry backoff.
+- Result caching.
+- Identifying User-Agent and optional contact information.
+- Provider enablement and base URL.
+
+Default settings include a two-second connection timeout, a five-second read timeout, a minimum one-second request interval, and a 24-hour cache lifetime.
+
+Client-error responses, including HTTP 429, are not treated as retryable failures by the integration.
+
+These controls reduce repeated requests and limit the effect of provider failures. They do not guarantee that an external result is geographically correct.
 
 ## Village Photographs
 
-Village images are stored locally rather than fetched from Wikimedia
-during ordinary page viewing.
+The project includes village photographs sourced from Wikimedia Commons, with attribution and licensing information maintained alongside the image assets.
 
-The photograph manifest records source and attribution information,
-including the applicable license.
+Photographs are presentation assets and are separate from workflow-managed factual contributions.
 
-Image licensing is asset-specific. The project does not treat all
-photographs as having the same license.
+The interface can use a fallback presentation when an image is unavailable.
 
-## Curated Information Sources
+Wikimedia Commons is an image source in this implementation; the documentation does not claim a live Commons search API integration.
 
-Village datasets cite references such as:
+## Research Sources and Provenance
+
+Village information is curated from documented references, including:
 
 - ARIJ village profiles.
 - Palestinian Central Bureau of Statistics publications.
 - UNESCO descriptions.
-- Other documented institutional and published references.
+- Other references identified in the dataset documentation.
 
-These are evidence sources, not live API integrations.
+Source records can include a title, author or organization, publication date, URL, and citation details.
 
-The importer reads prepared data and submits it through the application's
-authenticated APIs. New reviewable evidence starts as `PENDING` and requires
-independent review before public publication.
+Individual contributions reference supporting sources. Village-source associations can also record broader references for a village.
 
-Population years, source details, and documented limitations are retained.
-Historical population and facility records do not automatically describe
-present-day conditions.
+### Handling Uncertainty
 
-## Testing Approach
+The data preparation process preserves uncertainty rather than inventing missing values.
 
-Geocoding tests cover provider behavior and service rules without depending
-on live internet responses.
+Examples include:
 
-Coverage includes:
+- Leaving unknown coordinates or areas empty.
+- Identifying the year associated with population figures.
+- Preserving competing claims where sources disagree.
+- Treating older facility descriptions as dated evidence rather than proof of current operation.
 
-- Candidate handling and validation.
-- Caching behavior.
-- Request pacing.
-- Retry and failure behavior.
-- Administrator access controls.
-- Explicit coordinate application and provenance.
+A source link supports traceability; it does not automatically establish that every claim is current or correct.
 
-The test profile disables real external geocoding by default.
+## Data Import and Review
 
-## Current Limitations
+Curated datasets are stored in project JSON files and imported using the supported import tools.
 
-- External services may reject requests, rate-limit access, or become unavailable.
-- Provider coordinates may require human verification.
-- Caches and pacing controls operate within each application process.
-- Packaged assets require deliberate updates when their source data changes.
-- Local database updates are not automatically distributed through Git.
-- External geocoding does not establish the factual accuracy of unrelated village information.
+Importing information is separate from approving it. New workflow-managed contributions enter the review process and are not automatically published as approved evidence.
 
-## Related Repository Documentation
+Local database records and review decisions do not move to the deployed database merely because code is pushed to GitHub.
 
-- [Geocoding Decision — ADR-006](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/adr/ADR-006-external-geocoding.md)
-- [Interactive Map Guide](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/interactive-palestine-map.md)
-- [Village Enrichment Guide](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/village-enrichment.md)
-- [Nablus Dataset Guide](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/nablus-village-data.md)
+## Features Without External AI Services
+
+Village recommendations are calculated from the project's own evidence and geographic attributes.
+
+Comparison, timelines, completeness indicators, and geographic neighbor suggestions also use application data and implemented calculations.
+
+These features do not require an external generative AI API.
+
+## Print Card Independence
+
+The village print card uses available application data and browser printing.
+
+It does not load an external map or depend on a geocoding request to produce the printable card.
+
+## Hosting and Documentation Services
+
+Vercel, Render, GitHub, and Apidog support hosting, collaboration, and documentation.
+
+They are infrastructure and development services rather than sources of village facts.
+
+- Vercel hosts the frontend.
+- Render hosts the backend.
+- GitHub hosts the repository and Wiki.
+- Apidog publishes the API reference.
+
+## Related Pages
+
+- [Technology Stack](Technology-Stack)
+- [Architecture](Architecture)
+- [Database Design](Database-Design)
+- [Additional Features](Additional-Features)
