@@ -2,165 +2,185 @@
 
 ## Architectural Style
 
-Qaryati uses a **modular monolith**: one Spring Boot application connected
-to one PostgreSQL database, with backend code organized into feature packages.
+Qaryati uses a modular monolith for its Spring Boot backend, with a separately deployed React frontend.
 
-The React frontend is a separate application that communicates with the
-backend through REST endpoints under `/api/v1`.
+The backend is one application organized into feature-based packages. These features share a PostgreSQL database and common infrastructure for security, validation, error handling, caching, and auditing.
 
-This structure supports the project's size and team workflow while keeping
-deployment and transactions simpler than a distributed microservices system.
-
-## High-Level Architecture
-
-```mermaid
-flowchart TD
-    A["React Arabic RTL Frontend"] --> B["Security and Request Filters"]
-    B --> C["REST Controllers and Validated DTOs"]
-    C --> D["Feature Services"]
-    D --> E["JPA Repositories and Native SQL"]
-    E --> F["PostgreSQL Database"]
-    D --> G["Transactional Audit Service"]
-    G --> F
-    D --> H["Geocoding Provider Interface"]
-    H --> I["Nominatim Adapter"]
-    I --> J["External Nominatim API"]
-```
-
-The frontend also requests OpenStreetMap tiles for map display.
-Map tiles are separate from the backend's geocoding integration.
-
-## Layer Responsibilities
-
-| Component | Responsibility |
-|---|---|
-| Controllers | Handle HTTP requests, validate request DTOs, and return responses. |
-| Services | Apply business rules, authorization, ownership checks, and transaction boundaries. |
-| Repositories | Retrieve and persist data using JPA, Spring JDBC, and selected native SQL. |
-| Entities | Map persistent application data to database tables. |
-| Request and response DTOs | Define API inputs and outputs and control exposed information. |
-| Shared infrastructure | Provide consistent errors, security, caching, rate limiting, and logging. |
-
-The backend follows these layers in general. Some read-only aggregates
-access repositories directly from their controllers. Package boundaries
-are maintained through code organization and conventions rather than
-independently deployed services.
-
-## Feature Modules
-
-| Package | Main Responsibility |
-|---|---|
-| `governorate` | Administrative governorate lookup and protected creation. |
-| `village` | Village profiles, search, alternative names, source links, and neighbor relationships. |
-| `population` | Dated population claims, review, corrections, conflicts, and summaries. |
-| `history` | Source-backed historical records and review. |
-| `heritage` | Cultural and heritage records and review. |
-| `economy` | Economic and agricultural information and review. |
-| `facility` | Public facility information and review. |
-| `source` | Source management and public source references. |
-| `audit` | Actor-attributed change records and protected audit queries. |
-| `user` | Registration, persisted accounts, roles, and authentication support. |
-| `geography` | External geocoding suggestions and administrator-approved coordinate application. |
-| `dataquality` | Evidence coverage scoring and administrative gap reports. |
-| `recommendation` | Explainable content-based village recommendations. |
-| `comparison` | Side-by-side comparison of two to four villages. |
-| `timeline` | Chronological presentation of dated history and population evidence. |
-| `starter` | Explicit import of a curated starter dataset. |
-| `seed` | Optional synthetic development fixtures for performance testing. |
-| `config` and `shared` | Cross-cutting configuration and common application contracts. |
-
-## Request Processing
-
-A typical request follows this sequence:
-
-1. Request filters establish a correlation ID and apply applicable security controls.
-2. Spring Security checks the endpoint's access policy.
-3. The controller accepts and validates the request.
-4. The service checks business rules, ownership, and record state.
-5. Repositories read or modify database records.
-6. Supported mutations create audit records within the business transaction.
-7. The application returns a response DTO or a consistent error response.
-
-Public responses omit private author and review metadata where required
-by the relevant module's visibility policy.
-
-## Review and Data Integrity
-
-New reviewable evidence starts as `PENDING`. Public readers see approved,
-workflow-managed evidence.
-
-Population review allows eligible verifiers and administrators.
-History, heritage, economy, and facility review require an administrator.
-Self-review is prohibited.
-
-Updates and review decisions use version checks to reject stale requests.
-Population corrections create successor claims instead of overwriting
-reviewed evidence.
-
-Required audit records are written in the same transaction as the business
-change. If audit persistence fails, the business change is rolled back.
-
-Database foreign keys and constraints complement application validation
-and prevent unsafe deletion of referenced records.
-
-## External Integration
-
-Geocoding is isolated behind a `GeocodingProvider` interface and a Nominatim
-adapter. This separates business logic from the external provider.
-
-The integration includes:
-
-- Connection and response timeouts.
-- Bounded retries for eligible transient failures.
-- Request pacing.
-- Successful-result caching.
-- Controlled service-unavailable responses.
-
-Suggestions do not automatically modify village data. An administrator
-must explicitly select a suggestion, and applying it records coordinate
-provenance in the audit history.
-
-## Analytics Design
-
-Analytics are read-only and use approved evidence.
-
-- Recommendations use seven similarity strategies with explicit
-  missing-data handling and explainable scores.
-- Comparison uses a fixed number of bulk queries to avoid per-village
-  query growth.
-- Coverage scoring measures whether evidence exists across six dimensions;
-  it does not measure factual accuracy.
-- Timelines retain the precision of documented dates.
-- Geographic neighbor suggestions remain separate from documented
-  neighbor relationships.
-
-## Security and Caching
-
-Authentication uses server-side sessions and BCrypt password hashing.
-Unsafe requests require CSRF protection. Endpoint allowlisting,
-method-level permissions, ownership rules, and workflow checks work together.
-
-Caffeine caches selected public reads. Recommendation and comparison
-results are not cached, avoiding stale analytics after evidence changes.
-
-Caches and rate-limit state are local to each running application instance.
+Deploying the frontend and backend separately does not make the backend a microservices architecture.
 
 ## Why This Architecture Was Chosen
 
-- **Manageable complexity:** One backend deployment suits the project scope.
-- **Feature organization:** Related code stays within identifiable modules.
-- **Transactional consistency:** Business changes and audit records can commit together.
-- **Testability:** Services, calculators, strategies, repositories, and APIs can be tested separately.
-- **Provider independence:** The geocoding interface isolates external-service details.
-- **Efficient reads:** Bulk SQL supports cross-module analytics without repeated per-record queries.
+A modular monolith fits the project's scope and team size. It provides clear organization without requiring distributed service communication or multiple backend deployments.
 
-## Trade-offs
+The shared database supports relationships between villages, sources, contributions, users, and audit records. Related changes can be handled within database transactions.
 
-Modules share a database and are deployed together. Their boundaries are
-not enforced as independent services.
+Feature-based organization also makes it easier for team members to develop different parts of the system while following shared conventions.
 
-The current in-memory caching and rate limiting are designed for a single
-application instance. Multiple instances would require additional
-coordination.
+## Deployment Structure
 
-These are deliberate limits of the current implementation.
+```mermaid
+flowchart TD
+    U["User's Browser"] --> V["React Frontend on Vercel"]
+    V --> P["Vercel /api Rewrite"]
+    P --> B["Spring Boot Backend on Render"]
+    B --> D[("PostgreSQL Database")]
+    B --> N["Nominatim Geocoding"]
+    U --> O["OpenStreetMap Tiles"]
+    A["Public Apidog Documentation"] -. "Documents backend endpoints" .-> B
+```
+
+| Component | Responsibility |
+|---|---|
+| React frontend | Displays village information, maps, contribution forms, review tools, and exploration features. |
+| Vercel | Hosts frontend assets and forwards requests under `/api` to Render. |
+| Spring Boot backend | Processes requests, applies business and security rules, and accesses the database. |
+| PostgreSQL | Stores application data and enforces relational constraints. |
+| Nominatim | Provides coordinate lookup results through the backend geocoding integration. |
+| OpenStreetMap | Supplies map tiles requested by the browser. |
+| Apidog | Publishes the API contract and request examples. |
+
+Apidog is a documentation and API exploration tool; it is not an intermediate component in the website's normal request flow.
+
+## Frontend-to-Backend Communication
+
+The frontend reads its API base URL from `VITE_API_URL`. If the variable is absent, it falls back to the local development backend.
+
+The repository includes `frontend/vercel.json`, which forwards:
+
+```text
+/api/:path*
+```
+
+to:
+
+```text
+https://qaryati-xkls.onrender.com/api/:path*
+```
+
+When the frontend uses `/api/v1` as its API base, browser requests go through the Vercel origin and are forwarded to the backend.
+
+The backend can also be accessed directly using its Render URL. Cross-origin browser requests remain subject to the backend's configured CORS policy.
+
+## Backend Layers
+
+Most feature workflows follow a controller, service, and repository structure.
+
+```mermaid
+flowchart TD
+    C["Controller"] --> S["Service"]
+    S --> R["Repository or SQL Query"]
+    R --> D[("PostgreSQL")]
+    S --> A["Audit Recording"]
+    A --> D
+```
+
+### Controllers
+
+Controllers define HTTP endpoints and accept request parameters and request bodies.
+
+They use request and response DTOs to define the API representation. Validation and exception handling produce consistent responses for invalid requests.
+
+### Services
+
+Services implement business rules, including:
+
+- Checking related villages and sources.
+- Applying contribution ownership and review rules.
+- Managing transactions.
+- Recording audited changes.
+- Selecting information permitted for public responses.
+- Computing recommendations, comparisons, timelines, and data-quality results.
+
+### Repositories and SQL Queries
+
+Spring Data JPA repositories handle persistence and common database queries.
+
+Selected read operations use dedicated SQL queries through Spring JDBC where bulk retrieval or aggregation is useful.
+
+Some simple read-only operations access repositories directly from controllers. The layer structure describes the main organization rather than an identical call sequence for every endpoint.
+
+## Feature-Based Modules
+
+| Area | Responsibility |
+|---|---|
+| Governorates and villages | Core geographic profiles and village management. |
+| Population | Population records, review, corrections, and conflict handling. |
+| History and heritage | Historical entries and cultural information. |
+| Economic activities and facilities | Economic information and documented facilities. |
+| Alternative names and neighbors | Village names and documented village relationships. |
+| Sources and references | Source records and links supporting village information. |
+| Authentication and authorization | Accounts, sessions, roles, and access rules. |
+| Audit | Recording attributable changes. |
+| Geocoding | External coordinate lookup and controlled application of results. |
+| Exploration and analytics | Recommendations, comparison, timelines, nearby suggestions, and completeness indicators. |
+| Data import | Importing documented datasets using supported workflows. |
+
+## Contribution and Review Workflow
+
+Workflow-managed content uses pending, approved, and rejected states.
+
+Contributors submit information with supporting sources. Authorized reviewers assess submissions, and public endpoints expose approved content according to their visibility rules.
+
+The system separates submission from approval and prevents users from approving their own contributions where the review rules apply.
+
+Population corrections preserve links to earlier records rather than silently replacing reviewed historical values.
+
+## Shared Infrastructure
+
+### Security
+
+Spring Security applies explicit endpoint access rules.
+
+Authentication uses server-side HTTP sessions. User accounts and roles are stored in PostgreSQL; this does not imply that HTTP sessions are persisted in the database.
+
+CSRF protection applies to state-changing requests, including authentication operations. Passwords are hashed using BCrypt.
+
+### Validation and Error Handling
+
+Request validation and business checks reject invalid inputs.
+
+Errors use structured Problem Detail responses. Internal implementation details are kept out of client-facing error messages.
+
+### Auditing and Transactions
+
+Audited changes record the actor, action, affected entity, and change information.
+
+Audit recording participates in the relevant database transaction so that required audit records and business changes succeed or fail together.
+
+### Caching
+
+Caffeine caches selected public reads, including governorate information and village details.
+
+Caching is applied selectively; it does not cover every query or analytical feature.
+
+### External Integration Reliability
+
+The geocoding integration uses configurable timeouts, pacing, retries for eligible failures, and caching.
+
+Coordinate lookup and applying coordinates are separate operations. An external result does not automatically overwrite village information.
+
+## Deployment Configuration
+
+The application provides development, test, and production configuration profiles.
+
+The production configuration requires database connection settings through environment variables and enables secure session cookies by default. API documentation endpoints can be enabled or disabled through configuration.
+
+Repository defaults describe supported behavior. The active hosting settings determine which profile and options are used by a particular deployment.
+
+## Public Links
+
+- Website: https://qaryati-five.vercel.app/
+- Backend: https://qaryati-xkls.onrender.com
+- API documentation: https://ydz42ovs0s.apidog.io/
+
+## Architecture Decisions
+
+Architecture Decision Records in `docs/adr/` explain significant choices, including the backend structure, authentication, auditing, population workflows, geocoding, recommendations, and comparison.
+
+## Related Pages
+
+- [Technology Stack](Technology-Stack)
+- [Database Design](Database-Design)
+- [Security and Authorization](Security-and-Authorization)
+- [External Integrations](External-Integrations)
+- [Installation and Running](Installation-and-Running)
