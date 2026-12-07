@@ -1,268 +1,227 @@
 # Installation and Running
 
-## Overview
+## Use the Deployed Application
 
-Qaryati consists of:
+The published application is available at:
 
-- A Spring Boot backend.
-- A PostgreSQL database.
-- A separate React frontend.
+https://qaryati-five.vercel.app/
 
-Docker Compose runs the backend and database.
-The frontend can be started separately using Vite.
+No local installation is required for public browsing.
 
-The addresses below are local development addresses, not public submission links.
-A public deployment is planned separately and is not documented as completed.
+Public API documentation:
 
-## Prerequisites
+https://ydz42ovs0s.apidog.io/
 
-| Tool | Purpose |
-|---|---|
-| Git | Clone and update the repository. |
-| Docker Desktop with Docker Compose | Build the backend and run PostgreSQL. |
-| Node.js and npm compatible with the frontend dependencies | Install and run the React frontend. |
-| PowerShell | Execute the Windows commands below. |
-| Java 21 | Required for running Maven directly outside the Docker build. |
+Backend origin:
 
-Start Docker Desktop before running Compose or backend integration tests.
+https://qaryati-xkls.onrender.com
 
-## 1. Clone the Repository
+Protected operations require an account with the appropriate permissions. Accounts created in a local database are not automatically available in the deployed database.
 
-For a new checkout:
+## Local Development Requirements
+
+- Git.
+- Docker Desktop with Docker Compose.
+- A Node.js version compatible with the project's Vite version.
+- npm.
+- Java 21 when running Maven directly or executing backend tests.
+
+The backend Docker build supplies its own Java build and runtime environments. A separate local Maven installation is unnecessary because the repository includes Maven Wrapper.
+
+## Clone the Repository
 
 ```powershell
 git clone https://github.com/insherahdwikatt/Qaryati.git
 cd Qaryati
 ```
 
-For an existing checkout, inspect the working tree before updating:
+## Start PostgreSQL and the Backend
+
+Start Docker Desktop.
+
+From the repository root, set the local database password in PowerShell:
 
 ```powershell
-git status
-git fetch origin
-```
-
-Integrate the intended remote branch according to the team's Git workflow.
-Preserve uncommitted work before switching or merging branches.
-
-## 2. Configure the Database Password
-
-Compose requires `QARYATI_DB_PASSWORD`.
-
-In PowerShell, enter it without displaying it:
-
-```powershell
-$dbSecret = Read-Host "Database password" -AsSecureString
-$env:QARYATI_DB_PASSWORD = [System.Net.NetworkCredential]::new("", $dbSecret).Password
-Remove-Variable dbSecret
-```
-
-The environment variable applies to the current PowerShell session.
-
-For an existing database volume, use its existing password.
-Changing this variable does not change the password stored inside PostgreSQL.
-
-Do not commit real passwords to Git or include them in shared documentation.
-
-## 3. Build and Start the Backend and Database
-
-From the repository root:
-
-```powershell
+$env:QARYATI_DB_PASSWORD = Read-Host "Local development database password"
 docker compose up -d --build
 ```
 
-Compose starts:
+For an existing database volume, use the password originally configured for that database. Changing the environment variable does not change an existing PostgreSQL user's password.
 
-| Service | Container | Local Port |
-|---|---|---|
-| Spring Boot backend | `qaryati-app` | `8080` |
-| PostgreSQL | `qaryati-db` | Host `5433` mapped to container `5432` |
+The environment variable applies to the current PowerShell session. Set it again in a new terminal before running Compose commands that require it.
 
-The backend connects to PostgreSQL through the Compose service network.
-Host tools connect through port `5433`.
+### Local Services
 
-Flyway applies pending migrations during backend startup.
-An existing database is updated through migrations rather than recreated.
+| Service | Address |
+|---|---|
+| Spring Boot backend | http://localhost:8080 |
+| API base | http://localhost:8080/api/v1 |
+| PostgreSQL from the host | localhost:5433 |
+| PostgreSQL from the app container | postgres:5432 |
 
-## 4. Verify Startup
+Docker Compose runs PostgreSQL and the backend. It does not start the React development server.
 
-Check container status:
+## Check Backend Startup
 
 ```powershell
 docker compose ps
-```
-
-Inspect backend logs:
-
-```powershell
 docker compose logs --tail=100 app
 ```
 
-Confirm successful application startup and migration completion.
+Check that Spring Boot completed startup and connected to PostgreSQL.
 
-The public village collection is available locally at:
+Flyway validates and applies the required migrations during application startup.
 
-```text
-http://localhost:8080/api/v1/villages
-```
-
-An empty `content` array can be a valid response from a database without
-imported village data.
-
-## 5. Start the Frontend
-
-Open another PowerShell terminal and navigate to the frontend directory:
+To open the public village endpoint from PowerShell:
 
 ```powershell
-cd C:\path\to\Qaryati\frontend
+Start-Process "http://localhost:8080/api/v1/villages"
+```
+
+A URL entered alone in PowerShell is not a command.
+
+## Start the Frontend
+
+Open another terminal from the repository root:
+
+```powershell
+cd frontend
 npm ci
+$env:VITE_API_URL = "http://localhost:8080/api/v1"
 npm run dev
 ```
 
-Replace the example filesystem path with the actual checkout location.
+Open the address printed by Vite.
 
-Open the address printed by Vite, normally:
+The development profile allows the configured local frontend origins. If a different origin is used, update `QARYATI_CORS_ALLOWED_ORIGINS` for the backend accordingly.
 
-```text
-http://localhost:5173
-```
+The frontend reads its API base from `VITE_API_URL`. If the variable is absent, the code falls back to `http://localhost:8080/api/v1`.
 
-The current frontend source uses the local backend API address.
-Public deployment will require appropriate API-origin and security configuration.
+Vite environment values are incorporated into the frontend build. Changing the value for a published frontend requires rebuilding and redeploying it.
 
-## 6. Open API Documentation
+## Local API Documentation
 
-When API documentation is enabled:
+When enabled, Swagger UI and the OpenAPI specification are available at:
 
 ```text
 http://localhost:8080/swagger-ui.html
-```
-
-OpenAPI JSON:
-
-```text
 http://localhost:8080/v3/api-docs
 ```
 
-These are development addresses.
-They do not replace the instructor's required public Postman or Apidog link.
+The public Apidog site provides the published API reference independently of whether Swagger UI is enabled on a particular deployment.
 
-## Accounts and Permissions
+## Accounts and Authentication
 
-Public registration creates a `CONTRIBUTOR` account.
+Public browsing does not require an account.
 
-Administrative access requires an existing administrator account or explicit,
-opt-in provisioning using the project's documented configuration.
+Users can register through the application to obtain a CONTRIBUTOR account. Registration does not grant verifier or administrator permissions.
 
-There is no shared default administrator password in this guide.
-Credentials and local accounts are not distributed with village datasets.
+Privileged account provisioning is an explicit startup operation documented in the repository. It is disabled by default and does not modify existing accounts.
 
-See the repository's authentication guide for provisioning details.
+The PostgreSQL username and password are database credentials. They are separate from application login credentials.
 
-## Village Data
+Authentication uses session cookies and CSRF tokens. Follow the sequence in [API Documentation](API-Documentation) when testing authenticated API requests.
 
-A fresh database does not automatically contain the curated local database.
+## Database Persistence
 
-The repository provides:
+Docker Compose stores local PostgreSQL data in the named `postgres_data` volume.
 
-- An explicit Java starter-data import.
-- PowerShell village-data export and import.
-- Curated village datasets and source documentation.
-- Separate opt-in synthetic fixtures for performance testing.
-
-Use the documented importer appropriate to the dataset.
-Do not enable synthetic performance fixtures merely to populate the public interface.
-
-New imported reviewable evidence starts as `PENDING`.
-A different eligible reviewer must approve it before public publication.
-
-Local approvals, accounts, and database contents are not automatically
-transferred through Git.
-
-## Build and Test Commands
-
-### Backend Tests
-
-Run from the repository root with Java 21 and Docker available:
+To stop the local services:
 
 ```powershell
-.\mvnw.cmd test
+docker compose down
 ```
 
-Integration tests use disposable PostgreSQL containers.
+This stops and removes the Compose containers and network while retaining the named database volume.
 
-### Frontend Checks
+Do not add `-v` unless intentionally deleting the local database volume and its contents.
 
-Run from `frontend`:
+## Data Import
+
+Starting the application creates or migrates the schema; it does not automatically import every curated dataset.
+
+The repository contains dataset files and import instructions, including:
+
+```text
+docs/meera-public-village-data.json
+docs/nablus-village-data.json
+docs/village-enrichment.md
+docs/nablus-village-data.md
+```
+
+For example, an authorized administrator can import the Nablus dataset into the local application:
 
 ```powershell
-npm run lint
-npm run build
+.\scripts\village-data.ps1 `
+  -Mode Import `
+  -DataFile .\docs\nablus-village-data.json `
+  -BaseUrl http://localhost:8080/api/v1
 ```
 
-The production frontend build is written to `frontend/dist`.
-Creating the build does not publish it to an external host.
+The script prompts for application administrator credentials.
 
-## Stop and Restart
+New workflow-managed contributions enter the review process. Importing them does not automatically approve them.
 
-Stop the Compose environment while preserving its database volume:
+Use the intended target URL explicitly when importing into a deployed environment. Local data is not transferred by pushing code to GitHub.
 
-```powershell
-docker compose stop
+## Deployed Frontend and Backend
+
+The frontend is hosted on Vercel and the backend on Render.
+
+The repository includes a Vercel rewrite in `frontend/vercel.json`:
+
+```text
+/api/:path* → https://qaryati-xkls.onrender.com/api/:path*
 ```
 
-Start the existing containers again:
+For this forwarding arrangement, the frontend API base is:
 
-```powershell
-docker compose start
+```text
+VITE_API_URL=/api/v1
 ```
 
-After backend source changes, rebuild:
+The backend Dockerfile builds the Java application and packages it in a separate runtime image. Database data must be persisted independently of the application container.
 
-```powershell
-docker compose up -d --build
-```
+## Production Configuration
 
-Database data is stored in a named Docker volume.
-Removing a container is different from deleting that volume.
+The production profile supports the following environment settings:
 
-## Configuration Profiles
-
-| Profile | Purpose |
+| Variable | Purpose |
 |---|---|
-| `dev` | Local development; the default profile. |
-| `test` | Isolated automated testing. |
-| `prod` | Deployment configuration requiring explicit environment settings. |
+| `SPRING_PROFILES_ACTIVE=prod` | Selects the production profile. |
+| `QARYATI_DB_URL` | PostgreSQL JDBC connection URL. |
+| `QARYATI_DB_USERNAME` | Database account name. |
+| `QARYATI_DB_PASSWORD` | Database password. |
+| `QARYATI_PORT` | Application listening port, when a host-specific value is needed. |
+| `QARYATI_SESSION_COOKIE_SECURE` | Controls secure session cookies; defaults to true in the production profile. |
+| `QARYATI_CORS_ALLOWED_ORIGINS` | Exact origins permitted for cross-origin browser requests. |
+| `QARYATI_API_DOCS_ENABLED` | Enables or disables OpenAPI and Swagger UI. |
+| `QARYATI_GEOCODING_USER_AGENT` | Identifying User-Agent for the geocoding provider. |
+| `QARYATI_GEOCODING_CONTACT_EMAIL` | Optional operator contact for geocoding requests. |
 
-Important configuration includes:
+Configure database TLS and connection options according to the database host's requirements.
 
-- Database connection settings.
-- Allowed CORS origins.
-- Session-cookie security.
-- Rate limits.
-- Geocoding settings.
-- API documentation availability.
+The production profile disables interactive API documentation by default. Enable it explicitly if it is needed.
 
-Selecting `prod` does not itself publish the application or establish HTTPS.
+These are supported configuration options, not a claim that every listed setting was inspected in the hosting dashboard.
 
-## Troubleshooting
+The bundled Compose configuration defaults to local development. Switching its profile alone is not a complete production deployment procedure.
 
-| Symptom | Checks |
+## Common Problems
+
+| Problem | What to Check |
 |---|---|
-| Containers do not start | Confirm Docker Desktop is running and inspect Compose logs. |
-| Database authentication fails | Check the password against the existing database volume. |
-| Port is already in use | Check local services using ports `8080`, `5433`, or the Vite port. |
-| Frontend cannot reach the API | Confirm backend startup, API address, and allowed frontend origin. |
-| New evidence is not public | Check its review status and independent approval. |
-| Write request returns 403 | Check the session, current CSRF token, permissions, and ownership. |
-| Requests return 429 | Observe `Retry-After` and reduce request frequency. |
-| Map background is unavailable | External map tiles may be unavailable or rate-limited. |
+| Compose reports a missing database password | Set `QARYATI_DB_PASSWORD` in the current terminal. |
+| PostgreSQL rejects authentication | Use the password associated with the existing database volume. |
+| Frontend loads but requests fail | Check the API base, backend availability, and CORS settings. |
+| Login returns 401 | Check credentials against the database used by that deployment. |
+| A write returns 403 | Check the session, current CSRF token, role, and ownership rules. |
+| Swagger is unavailable | Check whether API documentation is enabled for the active profile. |
+| Maps fail to load | Check connectivity and the external map provider's response. |
 
-## Related Repository Guides
+## Related Pages
 
-- [Main README](https://github.com/insherahdwikatt/Qaryati/blob/main/README.md)
-- [Authentication and Provisioning](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/authentication.md)
-- [Starter Data](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/starter-data.md)
-- [Village Enrichment](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/village-enrichment.md)
-- [Nablus Dataset](https://github.com/insherahdwikatt/Qaryati/blob/main/docs/nablus-village-data.md)
+- [Technology Stack](Technology-Stack)
+- [Architecture](Architecture)
+- [API Documentation](API-Documentation)
+- [Security and Authorization](Security-and-Authorization)
